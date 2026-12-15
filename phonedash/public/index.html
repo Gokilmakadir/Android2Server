@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android // HomeServer Panel</title>
+<style>
+  :root {
+    --bg: #0B0C0E;
+    --surface: #14161A;
+    --surface-2: #1B1E24;
+    --border: #242832;
+    --border-hover: #353B48;
+    --text: #F3F4F6;
+    --muted: #9CA3AF;
+    --dim: #6B7280;
+    --amber: #F59E0B;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --green: #10B981;
+    --green-bg: rgba(16, 185, 129, 0.14);
+    --red: #EF4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --blue: #38BDF8;
+    --blue-bg: rgba(56, 189, 248, 0.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+    line-height: 1.45;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== HEADER ===== */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px;
+  }
+  .brand-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .brand-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .pill-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.28); }
+  .pill-red   { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.28); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; box-shadow: 0 0 8px currentColor;
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .chip strong { color: var(--text); }
+
+  /* ===== NAV TABS ===== */
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+  }
+  .nav-tab {
+    flex: 1;
+    min-width: 95px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface-2); }
+  .nav-tab.active {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+
+  .tab-panel { display: none; flex-direction: column; gap: 14px; }
+  .tab-panel.active { display: flex; }
+
+  /* ===== SYSTEM CARD ===== */
+  .sys-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sys-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .sys-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .sys-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .sys-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .sys-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .sys-stat-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .sys-stat-val {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .sys-stat-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .cpu-chart-box {
+    background: #0D0F13;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px 6px;
+  }
+  .cpu-chart-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 4px;
+  }
+  .sparkline { width: 100%; height: 48px; display: block; }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 540px) { .action-row { grid-template-columns: 1fr; } }
+
+  .btn-amber {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: none;
+    background: var(--amber);
+    color: #0B0C0E;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-amber:hover { opacity: 0.9; }
+  .btn-secondary {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* ===== SERVICES LIST ===== */
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 4px;
+  }
+  .sec-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .svc-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .svc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .svc-row:last-child { border-bottom: none; }
+  .svc-row:hover { background: rgba(255,255,255,0.02); }
+
+  .svc-left { display: flex; flex-direction: column; gap: 2px; min-width: 210px; }
+  .svc-name { font-size: 14.5px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .svc-desc { font-size: 12px; color: var(--muted); }
+
+  .svc-mid {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .svc-mid strong { color: var(--text); font-weight: 600; }
+
+  .svc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn-mini {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .btn-mini:hover { border-color: var(--amber); color: var(--amber); }
+  .btn-mini.start { color: var(--green); border-color: rgba(16,185,129,0.3); }
+  .btn-mini.stop  { color: var(--red); border-color: rgba(239,68,68,0.3); }
+
+  /* ===== EMBEDS ===== */
+  .embed-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 175px);
+    min-height: 520px;
+  }
+  .embed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .embed-frame { width: 100%; flex: 1; border: none; background: #07080A; }
+
+  /* ===== TERMINAL ===== */
+  .terminal-container {
+    background: #080A0D;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 175px);
+    min-height: 520px;
+  }
+  .terminal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 16px;
+    background: #101216; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .terminal-title { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; }
+  .term-prompt-icon { color: #FF453A; font-weight: 800; font-size: 15px; }
+  .term-badge-cwd { font-size: 11px; color: var(--amber); background: var(--amber-bg); padding: 2px 8px; border-radius: 6px; }
+  .terminal-body {
+    flex: 1; padding: 16px; background: #06080A; color: #E5E7EB;
+    font-size: 12.5px; line-height: 1.45; overflow: auto;
+    white-space: pre; outline: none;
+  }
+  .terminal-body:focus { box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35); }
+  .term-line-cmd { color: var(--amber); font-weight: 700; margin-top: 6px; }
+  .term-line-err { color: var(--red); }
+  .term-line-sys { color: var(--dim); }
+  .term-touch-tray {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: #0D0F13; border-top: 1px solid var(--border);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .term-key-chip {
+    flex-shrink: 0; background: var(--surface-2); border: 1px solid var(--border);
+    color: #D1D5DB; padding: 4px 10px; border-radius: 8px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .term-key-chip:hover { border-color: var(--amber); color: var(--amber); }
+  .term-key-chip.danger { color: var(--red); border-color: rgba(239,68,68,0.3); }
+  .terminal-input-bar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    background: #0B0C0E; border-top: 1px solid var(--border);
+  }
+  .prompt-dollar { color: var(--amber); font-size: 15px; font-weight: 800; }
+  #term-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #fff; caret-color: var(--amber); font-size: 13px;
+  }
+  .btn-term-execute {
+    height: 36px; padding: 0 16px; border-radius: 8px; border: none;
+    background: var(--amber); color: #0B0C0E; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* ===== MODAL LOGS ===== */
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.8); align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 720px; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13.5px;
+  }
+  .modal-pre {
+    padding: 14px 16px; overflow: auto; font-size: 11.5px; color: #D1D5DB;
+    background: #07080A; white-space: pre-wrap; word-break: break-word; flex: 1;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div>
+      <div class="brand-label mono" id="brandDevice">HOMESERVER // ANDROID</div>
+      <div class="brand-row">
+        <div class="brand-title">Server running</div>
+        <div id="connPill" class="pill pill-green"><span class="pulse-dot"></span><span id="connText">Running</span></div>
+      </div>
+      <div class="brand-sub mono" id="hostSub">Termux Linux (ARM64) · Memuat info...</div>
+    </div>
+    <div class="topbar-right mono">
+      <div class="chip">IP: <strong id="hostIp">--</strong></div>
+      <div class="chip">🔋 <strong id="batChip">--%</strong> · <strong id="tempChip">--°C</strong></div>
+      <div class="chip">Uptime: <strong id="uptimeVal">--</strong></div>
+    </div>
+  </header>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="home" onclick="switchTab('home')">🏠 Home</button>
+    <button class="nav-tab" data-tab="files" onclick="switchTab('files')">📁 Files</button>
+    <button class="nav-tab" data-tab="terminal" onclick="switchTab('terminal')">💻 Terminal</button>
+  </nav>
+
+  <!-- TAB HOME -->
+  <div id="tab-home" class="tab-panel active">
+    <section class="sys-card">
+      <div class="sys-head">
+        <span class="sys-label">System</span>
+        <span class="sys-meta mono" id="sysMeta">-- cores · Node --</span>
+      </div>
+
+      <div class="sys-grid">
+        <div>
+          <div class="sys-stat-title">CPU</div>
+          <div class="sys-stat-val mono" id="cpuVal">0%</div>
+          <div class="sys-stat-sub mono" id="cpuSub">ARM64</div>
+        </div>
+        <div>
+          <div class="sys-stat-title">RAM</div>
+          <div class="sys-stat-val mono" id="ramVal">0 / 4 GB</div>
+          <div class="sys-stat-sub mono" id="ramSub">0% terpakai</div>
+        </div>
+        <div>
+          <div class="sys-stat-title">STORAGE</div>
+          <div class="sys-stat-val mono" id="diskVal">0 / 64 GB</div>
+          <div class="sys-stat-sub mono" id="diskSub">0% terpakai</div>
+        </div>
+        <div>
+          <div class="sys-stat-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span>NETWORK & SPEED</span>
+            <button class="btn-mini" id="btnSpeed" style="padding:2px 8px;font-size:10.5px;" onclick="runSpeedtest(this)">⚡ Tes Speed</button>
+          </div>
+          <div class="sys-stat-val mono" id="netVal" style="font-size:16px;padding-top:4px;">Ping -- ms</div>
+          <div class="sys-stat-sub mono" id="batSub">Klik ⚡ untuk cek Mbps</div>
+        </div>
+      </div>
+
+      <div class="cpu-chart-box">
+        <div class="cpu-chart-head mono">
+          <span>CPU · last 60s</span>
+          <span id="cpuPeak">Peak: 0%</span>
+        </div>
+        <svg class="sparkline" id="cpuSpark" viewBox="0 0 300 48" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-amber" onclick="pm2Action('all','start')">▶ Start All Services</button>
+        <button class="btn-secondary" onclick="pm2Action('all','stop')">⏹ Stop All Services</button>
+      </div>
+    </section>
+
+    <div class="sec-head">
+      <span class="sec-title">SERVICES</span>
+      <span class="sec-title mono" id="svcSummary">-- / -- Running</span>
+    </div>
+
+    <section class="svc-list" id="svcList"></section>
+  </div>
+
+  <!-- TAB FILES -->
+  <div id="tab-files" class="tab-panel">
+    <div class="embed-shell">
+      <div class="embed-bar mono">
+        <span>📁 FileBrowser (:8089)</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-mini" onclick="reloadEmbed('frame-files', 8089)">↻ Reload</button>
+          <a class="btn-mini" id="ext-files" target="_blank">Tab Baru ↗</a>
+        </div>
+      </div>
+      <iframe class="embed-frame" id="frame-files" data-port="8089"></iframe>
+    </div>
+  </div>
+
+  <!-- TAB TERMINAL -->
+  <div id="tab-terminal" class="tab-panel">
+    <div class="terminal-container" id="termRunnerBox">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="term-prompt-icon mono">&gt;_</span>
+          <span>Terminal</span>
+          <span class="term-badge-cwd mono" id="term-cwd-badge">~</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="pill pill-green" id="term-status-badge"><span class="pulse-dot"></span><span id="term-status-text">Shell Siap</span></span>
+          <button class="btn-mini stop" id="btn-term-kill" style="display:none" onclick="killTermCmd()">Ctrl+C</button>
+          <button class="btn-mini" onclick="copyTermOutput(this)">📋 Copy</button>
+          <button class="btn-mini" onclick="clearTermOutput()">Clear</button>
+          <button class="btn-mini" onclick="toggleTtydMode(true)">Mode ttyd</button>
+        </div>
+      </div>
+      <div class="terminal-body mono" id="term-output" tabindex="0"><span class="term-line-sys">Termux Bash siap. Klik di sini lalu Ctrl+A untuk salin isi terminal saja.</span>
+</div>
+      <div class="term-touch-tray mono">
+        <button class="term-key-chip danger" onclick="killTermCmd()">Ctrl + C</button>
+        <button class="term-key-chip" onclick="histNav(-1)">↑</button>
+        <button class="term-key-chip" onclick="histNav(1)">↓</button>
+        <button class="term-key-chip" onclick="runQuickCmd('pm2 list')">pm2 list</button>
+        <button class="term-key-chip" onclick="runQuickCmd('bash ~/start-all.sh && pm2 list')">start-all</button>
+        <button class="term-key-chip" onclick="runPreset('baterai')">baterai</button>
+        <button class="term-key-chip" onclick="runPreset('storage')">storage</button>
+        <button class="term-key-chip" onclick="runPreset('ram')">ram</button>
+        <button class="term-key-chip" onclick="insertTermChar('|')">|</button>
+        <button class="term-key-chip" onclick="insertTermChar('/')">/</button>
+        <button class="term-key-chip" onclick="insertTermChar('~')">~</button>
+        <button class="term-key-chip" onclick="insertTermChar('&amp;&amp; ')">&amp;&amp;</button>
+      </div>
+      <div class="terminal-input-bar">
+        <span class="prompt-dollar mono">$</span>
+        <input id="term-input" class="mono" type="text" placeholder="Ketik perintah bash (misal: pm2 list, ls -la)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="handleTermKey(event)">
+        <button class="btn-term-execute" onclick="runTermInput()">▶ Execute</button>
+      </div>
+    </div>
+
+    <div class="embed-shell" id="termTtydBox" style="display:none">
+      <div class="embed-bar mono">
+        <span>💻 Web Terminal Interaktif (ttyd · :7681)</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-mini" onclick="toggleTtydMode(false)">← Kembali ke Terminal Ringan</button>
+          <button class="btn-mini" onclick="reloadEmbed('frame-terminal', 7681)">↻ Reload</button>
+          <a class="btn-mini" id="ext-terminal" target="_blank">Tab Baru ↗</a>
+        </div>
+      </div>
+      <iframe class="embed-frame" id="frame-terminal" data-port="7681"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL LOGS -->
+<div class="modal" id="logModal" onclick="if(event.target===this) closeLogs()">
+  <div class="modal-card">
+    <div class="modal-head mono">
+      <span id="logModalTitle">Logs</span>
+      <button class="btn-mini" onclick="closeLogs()">✕ Tutup</button>
+    </div>
+    <pre class="modal-pre mono" id="logModalBody">Memuat log...</pre>
+  </div>
+</div>
+
+<script>
+  const cpuHist = [];
+  const MAX_HIST = 24;
+
+  const SERVICE_META = {
+    'Web Terminal': { pm2: 'web-term',     port: 7681, tab: 'terminal', desc: 'ttyd & Bash Web Console' },
+    'FileBrowser':  { pm2: 'file-browser', port: 8089, tab: 'files',    desc: 'Web File Manager' },
+    'SSH Server':   { pm2: null,           port: 8022, tab: null,       desc: 'OpenSSH Remote Shell' },
+  };
+
+  function portUrl(port) { return `${location.protocol}//${location.hostname}:${port}`; }
+
+  function fmtUptime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m ${sec % 60}s`;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    const map = { files: ['frame-files', 8089] };
+    if (map[name]) {
+      const f = document.getElementById(map[name][0]);
+      if (f && !f.src) f.src = portUrl(map[name][1]);
+    }
+    if (name === 'terminal') setTimeout(() => document.getElementById('term-input')?.focus(), 50);
+  }
+
+  function reloadEmbed(fid, port) {
+    const f = document.getElementById(fid);
+    if (f) f.src = portUrl(port);
+  }
+
+  ['terminal', 'files'].forEach(k => {
+    const a = document.getElementById('ext-' + k), f = document.getElementById('frame-' + k);
+    if (a && f) a.href = portUrl(f.dataset.port);
+  });
+
+  function drawSpark(arr) {
+    const svg = document.getElementById('cpuSpark');
+    if (!svg || arr.length < 2) return;
+    const w = 300, h = 48;
+    const coords = arr.map((v, i) => ({
+      x: (i / (MAX_HIST - 1)) * w,
+      y: h - (Math.max(2, Math.min(100, v)) / 100) * (h - 10) - 4
+    }));
+    const linePts = coords.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const last = coords[coords.length - 1];
+    const first = coords[0];
+    const areaPts = `${first.x.toFixed(1)},${h} ${linePts} ${last.x.toFixed(1)},${h}`;
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="cpuGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      <polygon fill="url(#cpuGrad)" points="${areaPts}"/>
+      <polyline fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${linePts}"/>
+      <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.2" fill="#F59E0B">
+        <animate attributeName="r" values="2.8;5;2.8" dur="1.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="1;0.45;1" dur="1.6s" repeatCount="indefinite"/>
+      </circle>
+    `;
+  }
+
+  async function fetchStats() {
+    try {
+      const r = await fetch('/api/stats', { cache: 'no-store' });
+      const d = await r.json();
+      const devName = d.host?.deviceModel || 'ANDROID';
+      document.getElementById('brandDevice').textContent = `HOMESERVER // ${devName.toUpperCase()}`;
+      document.title = `${devName} // HomeServer Panel`;
+      document.getElementById('connPill').className = 'pill pill-green';
+      document.getElementById('connText').textContent = 'Running';
+      document.getElementById('hostIp').textContent = location.hostname;
+      document.getElementById('hostSub').textContent = `Termux Linux (${d.host?.arch || 'arm64'}) · ${d.cpu?.cores || 8} cores · ${d.host?.node || ''}`;
+      document.getElementById('sysMeta').textContent = `${d.cpu?.cores || 8} cores · Load ${(d.loadavg || [0,0,0]).slice(0,2).join(' / ')}`;
+      document.getElementById('uptimeVal').textContent = fmtUptime(d.uptime);
+
+      const cpu = d.cpu?.usage ?? 0;
+      document.getElementById('cpuVal').textContent = cpu + '%';
+      document.getElementById('cpuSub').textContent = d.cpu?.freq ? `${d.cpu.freq} MHz` : 'ARM64';
+      cpuHist.push(cpu); if (cpuHist.length > MAX_HIST) cpuHist.shift();
+      document.getElementById('cpuPeak').textContent = `Peak: ${Math.max(...cpuHist)}%`;
+      drawSpark(cpuHist);
+
+      const rU = d.ram?.used ?? 0, rT = d.ram?.total || 4;
+      document.getElementById('ramVal').textContent = `${rU.toFixed(1)} / ${rT.toFixed(1)} GB`;
+      document.getElementById('ramSub').textContent = `${Math.round((rU / rT) * 100)}% terpakai`;
+
+      const sU = d.storage?.used ?? 0, sT = d.storage?.total || 64;
+      document.getElementById('diskVal').textContent = `${sU.toFixed(1)} / ${sT.toFixed(1)} GB`;
+      document.getElementById('diskSub').textContent = `${Math.round((sU / sT) * 100)}% terpakai`;
+
+      const bat = d.battery?.level ?? 0, temp = d.temp ?? '--';
+      document.getElementById('batChip').textContent = bat + '%';
+      document.getElementById('tempChip').textContent = temp + '°C';
+      const pTxt = d.pingMs !== null && d.pingMs !== undefined ? `Ping ${d.pingMs} ms` : 'Ping -- ms';
+      if (d.speedtest) {
+        document.getElementById('netVal').textContent = `↓ ${d.speedtest.dlMbps} · ↑ ${d.speedtest.ulMbps} Mbps`;
+        document.getElementById('batSub').textContent = `${pTxt} · ${bat}% · ${temp}°C`;
+      } else {
+        document.getElementById('netVal').textContent = pTxt;
+        document.getElementById('batSub').textContent = `${d.battery?.status || 'Unknown'} · ${bat}% · ${temp}°C`;
+      }
+    } catch (e) {
+      document.getElementById('connPill').className = 'pill pill-red';
+      document.getElementById('connText').textContent = 'Offline';
+    }
+  }
+
+  async function fetchNodes() {
+    try {
+      const [pingRes, pm2Res] = await Promise.all([
+        fetch('/api/ping', { cache: 'no-store' }),
+        fetch('/api/pm2', { cache: 'no-store' })
+      ]);
+      const pings = await pingRes.json();
+      const pm2s = await pm2Res.json();
+      const pm2Map = {};
+      pm2s.forEach(p => { pm2Map[p.name] = p; });
+
+      const rows = [];
+      const seen = new Set();
+
+      pings.forEach(s => {
+        const meta = SERVICE_META[s.name] || {};
+        const proc = meta.pm2 ? pm2Map[meta.pm2] : null;
+        if (meta.pm2) seen.add(meta.pm2);
+        rows.push({
+          name: s.name,
+          pm2: meta.pm2,
+          desc: `${meta.desc} · port ${s.port}`,
+          ok: s.ok,
+          mem: proc ? proc.memMB + ' MB' : '-',
+          up: proc ? fmtUptime(proc.uptimeSec) : (s.ok ? 'Active' : '-'),
+          tab: meta.tab,
+          url: meta.port && meta.port !== 8022 ? portUrl(meta.port) : null
+        });
+      });
+
+      pm2s.forEach(p => {
+        if (seen.has(p.name) || p.name === 'phonedash') return;
+        rows.push({
+          name: p.name,
+          pm2: p.name,
+          desc: 'PM2 Background Worker',
+          ok: p.status === 'online',
+          mem: p.memMB + ' MB',
+          up: fmtUptime(p.uptimeSec),
+          tab: null,
+          url: null
+        });
+      });
+
+      const onCount = rows.filter(r => r.ok).length;
+      document.getElementById('svcSummary').textContent = `${onCount} / ${rows.length} Running`;
+
+      document.getElementById('svcList').innerHTML = rows.map(r => `
+        <div class="svc-row">
+          <div class="svc-left">
+            <div class="svc-name">
+              <span>${r.name}</span>
+              <span class="pill ${r.ok ? 'pill-green' : 'pill-red'}">${r.ok ? '● Running' : '● Stopped'}</span>
+            </div>
+            <div class="svc-desc mono">${r.desc}</div>
+          </div>
+          <div class="svc-mid mono">
+            <div>RAM: <strong>${r.mem}</strong></div>
+            <div>Uptime: <strong>${r.up}</strong></div>
+          </div>
+          <div class="svc-actions">
+            ${r.pm2 ? `<button class="btn-mini" onclick="openLogs('${r.pm2}')">Logs</button>` : ''}
+            ${r.pm2 ? (r.ok
+              ? `<button class="btn-mini" onclick="pm2Action('${r.pm2}','restart',this)">↻</button><button class="btn-mini stop" onclick="pm2Action('${r.pm2}','stop',this)">Stop</button>`
+              : `<button class="btn-mini start" onclick="pm2Action('${r.pm2}','start',this)">▶ Start</button>`
+            ) : ''}
+            ${r.tab ? `<button class="btn-mini" onclick="switchTab('${r.tab}')">Buka</button>` : (r.url ? `<a class="btn-mini" href="${r.url}" target="_blank">Buka ↗</a>` : '')}
+          </div>
+        </div>
+      `).join('');
+    } catch {}
+  }
+
+  async function pm2Action(name, action, btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '...';
+    }
+    try {
+      await fetch('/api/pm2/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, action })
+      });
+    } finally {
+      await fetchNodes();
+    }
+  }
+
+  async function openLogs(name) {
+    document.getElementById('logModalTitle').textContent = `Logs: ${name}`;
+    document.getElementById('logModalBody').textContent = 'Memuat log...';
+    document.getElementById('logModal').classList.add('open');
+    try {
+      const r = await fetch('/api/pm2/logs?name=' + encodeURIComponent(name));
+      const d = await r.json();
+      document.getElementById('logModalBody').textContent = d.logs || '(Kosong)';
+    } catch (e) {
+      document.getElementById('logModalBody').textContent = 'Gagal memuat log: ' + e.message;
+    }
+  }
+  function closeLogs() { document.getElementById('logModal').classList.remove('open'); }
+
+  function toggleTtydMode(useTtyd) {
+    document.getElementById('termRunnerBox').style.display = useTtyd ? 'none' : 'flex';
+    document.getElementById('termTtydBox').style.display = useTtyd ? 'flex' : 'none';
+    if (useTtyd) {
+      const f = document.getElementById('frame-terminal');
+      if (f && !f.src) f.src = portUrl(7681);
+    }
+  }
+  let termHistory = [], termHistIdx = -1, activeEventSrc = null;
+  function setTermRunning(running) {
+    const pill = document.getElementById('term-status-badge');
+    pill.className = 'pill ' + (running ? 'pill-amber' : 'pill-green');
+    document.getElementById('term-status-text').textContent = running ? 'Running...' : 'Shell Siap';
+    document.getElementById('btn-term-kill').style.display = running ? 'inline-flex' : 'none';
+  }
+  const ANSI_COLORS = {
+    30:'#4B5563', 31:'#F87171', 32:'#34D399', 33:'#FBBF24',
+    34:'#60A5FA', 35:'#C084FC', 36:'#22D3EE', 37:'#E5E7EB',
+    90:'#6B7280', 91:'#FCA5A5', 92:'#6EE7B7', 93:'#FDE68A',
+    94:'#93C5FD', 95:'#D8B4FE', 96:'#67E8F9', 97:'#FFFFFF'
+  };
+
+  function appendTerm(text, cls = '') {
+    const out = document.getElementById('term-output');
+    if (cls) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      out.appendChild(span);
+      out.scrollTop = out.scrollHeight;
+      return;
+    }
+    const re = /\x1b\[([0-9;]*)m/g;
+    let last = 0, color = null, bold = false, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) {
+        const s = document.createElement('span');
+        if (color) s.style.color = color;
+        if (bold) s.style.fontWeight = '700';
+        s.textContent = text.slice(last, m.index);
+        out.appendChild(s);
+      }
+      for (const code of (m[1] || '0').split(';').map(Number)) {
+        if (code === 0 || code === 39) { color = null; bold = false; }
+        else if (code === 1) bold = true;
+        else if (code === 22) bold = false;
+        else if (ANSI_COLORS[code]) color = ANSI_COLORS[code];
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) {
+      const s = document.createElement('span');
+      if (color) s.style.color = color;
+      if (bold) s.style.fontWeight = '700';
+      s.textContent = text.slice(last);
+      out.appendChild(s);
+    }
+    out.scrollTop = out.scrollHeight;
+  }
+
+  document.getElementById('term-output').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById('term-output'));
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  });
+
+  const PRESET_CMDS = {
+    baterai: `termux-battery-status | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.table([{Status:d.status,Level:d.percentage+"%",Suhu:d.temperature+" C",Kesehatan:d.health,Sumber:d.plugged,Volt:d.voltage+" mV"}])'`,
+    storage: `df -h ~/storage/shared | node -e 'const l=require("fs").readFileSync(0,"utf8").trim().split(/\\n/);const p=l[1].trim().split(/\\s+/);console.table([{Filesystem:p[0],Total:p[1],Terpakai:p[2],Sisa:p[3],Persen:p[4],Mount:p[5]}])'`,
+    ram: `free -m | node -e 'const l=require("fs").readFileSync(0,"utf8").trim().split(/\\n/);const m=l[1].trim().split(/\\s+/),s=l[2].trim().split(/\\s+/);console.table([{Tipe:"RAM (MB)",Total:m[1],Terpakai:m[2],Free:m[3],Tersedia:m[6]},{Tipe:"Swap (MB)",Total:s[1],Terpakai:s[2],Free:s[3],Tersedia:"-"}])'`
+  };
+
+  function runPreset(key) {
+    if (PRESET_CMDS[key]) runQuickCmd(PRESET_CMDS[key]);
+  }
+
+  async function copyTermOutput(btn) {
+    const txt = document.getElementById('term-output').innerText;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(txt);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+    if (btn && ok) {
+      const old = btn.textContent;
+      btn.textContent = '✓ Copied';
+      setTimeout(() => btn.textContent = old, 1500);
+    }
+  }
+  function clearTermOutput() { document.getElementById('term-output').innerHTML = ''; }
+  function insertTermChar(ch) { const i = document.getElementById('term-input'); i.value += ch; i.focus(); }
+  function histNav(dir) {
+    if (!termHistory.length) return;
+    if (termHistIdx === -1 && dir === -1) termHistIdx = termHistory.length - 1;
+    else termHistIdx = Math.max(0, Math.min(termHistory.length, termHistIdx + dir));
+    document.getElementById('term-input').value = termHistory[termHistIdx] || '';
+  }
+  function handleTermKey(e) {
+    if (e.key === 'Enter') { e.preventDefault(); runTermInput(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); histNav(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); histNav(1); }
+  }
+  function runQuickCmd(cmd) { document.getElementById('term-input').value = cmd; runTermInput(); }
+  function runTermInput() {
+    const inp = document.getElementById('term-input'), cmd = inp.value.trim();
+    if (!cmd) return;
+    if (cmd === 'clear' || cmd === 'cls') { clearTermOutput(); inp.value = ''; return; }
+    termHistory.push(cmd); termHistIdx = termHistory.length; inp.value = '';
+    appendTerm(`\n$ ${cmd}\n`, 'term-line-cmd');
+    if (activeEventSrc) { activeEventSrc.close(); activeEventSrc = null; }
+    setTermRunning(true);
+    const es = new EventSource('/api/terminal/stream?cmd=' + encodeURIComponent(cmd));
+    activeEventSrc = es;
+    es.addEventListener('out', e => { try { appendTerm(JSON.parse(e.data)); } catch {} });
+    es.addEventListener('done', e => {
+      es.close(); activeEventSrc = null; setTermRunning(false);
+      try {
+        const d = JSON.parse(e.data);
+        if (d.cwd) document.getElementById('term-cwd-badge').textContent = d.cwd.replace(/^\/data\/data\/com\.termux\/files\/home/, '~') || '~';
+        if (d.code !== 0) appendTerm(`[exit ${d.code}]\n`, 'term-line-err');
+      } catch {}
+    });
+    es.onerror = () => { es.close(); activeEventSrc = null; setTermRunning(false); };
+  }
+  async function killTermCmd() {
+    if (activeEventSrc) { activeEventSrc.close(); activeEventSrc = null; }
+    await fetch('/api/terminal/kill', { method: 'POST' });
+    setTermRunning(false);
+    appendTerm('\n^C (Dihentikan)\n', 'term-line-err');
+  }
+
+  async function runSpeedtest(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Mengukur...'; }
+    document.getElementById('netVal').textContent = 'Mengukur Download/Upload...';
+    try {
+      const r = await fetch('/api/speedtest', { method: 'POST' });
+      const d = await r.json();
+      if (d.ok) {
+        document.getElementById('netVal').textContent = `↓ ${d.dlMbps} · ↑ ${d.ulMbps} Mbps`;
+        document.getElementById('batSub').textContent = `Ping ${d.pingMs} ms · Baru saja`;
+      } else {
+        document.getElementById('netVal').textContent = 'Gagal: ' + (d.error || 'Error');
+      }
+    } catch (e) {
+      document.getElementById('netVal').textContent = 'Error jaringan';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⚡ Tes Speed'; }
+    }
+  }
+
+  function refreshAll() { fetchStats(); fetchNodes(); }
+  refreshAll();
+  setInterval(refreshAll, 2000);
+</script>
+</body>
+</html>
